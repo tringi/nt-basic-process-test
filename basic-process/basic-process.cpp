@@ -12,10 +12,14 @@ extern "C" {
 
 }
 
-void Main () {
+void Main (PEB * peb) {
     LARGE_INTEGER delay;
     delay.QuadPart = -10'000'000; // 1s
     NtBpDelayExecution (FALSE, &delay);
 
-    RtlExitUserProcess (0xAA112233);
+    DWORD retval = 0xA0000000;
+    auto last_char = peb->ProcessParameters->CommandLine.Buffer [peb->ProcessParameters->CommandLine.Length / 2 - 1];
+    retval |= last_char;
+
+    RtlExitUserProcess (retval);
 }
