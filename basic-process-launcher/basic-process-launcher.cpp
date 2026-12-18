@@ -59,12 +59,8 @@ int main () {
     HANDLE hBenDLLSection = NULL;
     HANDLE hBenDLL = CreateFile (L"C:\\Windows\\System32\\basicprocess\\ben.dll", GENERIC_READ | GENERIC_EXECUTE, 7, &saInheritable, OPEN_EXISTING, 0, NULL);
     if (hBenDLL != INVALID_HANDLE_VALUE) {
-        
-        OBJECT_ATTRIBUTES oa {};
-        oa.Length = sizeof (OBJECT_ATTRIBUTES);
-        oa.Attributes = OBJ_INHERIT;
 
-        auto r = NtCreateSection (&hBenDLLSection, SECTION_MAP_EXECUTE | SECTION_MAP_READ, &oa, NULL, PAGE_EXECUTE_READ, SEC_IMAGE, hBenDLL);
+        auto r = NtCreateSection (&hBenDLLSection, SECTION_MAP_EXECUTE | SECTION_MAP_READ, NULL, NULL, PAGE_EXECUTE_READ, SEC_IMAGE, hBenDLL);
         if (!NT_SUCCESS (r)) {
             std::printf ("NtCreateSection \"ben.dll\" failed: %08X\n", r);
         }
@@ -86,7 +82,6 @@ int main () {
             si.StartupInfo.hStdOutput,
             hCmdLineInReadPipe,
             hCmdLineOutWritePipe,
-            hBenDLLSection
         };
         if (!UpdateProcThreadAttribute (si.lpAttributeList, 0,
                                         PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
