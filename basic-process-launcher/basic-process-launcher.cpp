@@ -1,5 +1,4 @@
 #include <Windows.h>
-#include <winternl.h>
 #include <cstdint>
 #include <cstdio>
 #include <cwchar>
@@ -14,17 +13,6 @@ struct BpAttr {
     DWORD n; // number of 'modules'
     BpModule * modules;
 };
-
-extern "C" _Kernel_entry_ NTSYSCALLAPI
-NTSTATUS NTAPI NtCreateSection (
-    _Out_ PHANDLE SectionHandle,
-    _In_ ACCESS_MASK DesiredAccess,
-    _In_opt_ const OBJECT_ATTRIBUTES * ObjectAttributes,
-    _In_opt_ PLARGE_INTEGER MaximumSize,
-    _In_ ULONG SectionPageProtection,
-    _In_ ULONG AllocationAttributes,
-    _In_opt_ HANDLE FileHandle
-);
 
 int main () {
     char attr [128] {};
@@ -60,9 +48,9 @@ int main () {
     HANDLE hBenDLL = CreateFile (L"C:\\Windows\\System32\\basicprocess\\ben.dll", GENERIC_READ | GENERIC_EXECUTE, 7, &saInheritable, OPEN_EXISTING, 0, NULL);
     if (hBenDLL != INVALID_HANDLE_VALUE) {
 
-        auto r = NtCreateSection (&hBenDLLSection, SECTION_MAP_EXECUTE | SECTION_MAP_READ, NULL, NULL, PAGE_EXECUTE_READ, SEC_IMAGE, hBenDLL);
-        if (!NT_SUCCESS (r)) {
-            std::printf ("NtCreateSection \"ben.dll\" failed: %08X\n", r);
+        hBenDLLSection = CreateFileMapping (hBenDLL, NULL, PAGE_EXECUTE_READ | SEC_IMAGE, 0, 0, NULL);
+        if (!hBenDLLSection) {
+            std::printf ("CreateFileMapping \"ben.dll\" failed: %lu\n", GetLastError ());
         }
 
         CloseHandle (hBenDLL);
