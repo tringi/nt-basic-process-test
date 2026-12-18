@@ -11,6 +11,12 @@
 * `basic-process.exe` uses custom entry point to eliminate all dependencies  
   *// msvc runtime needs kernel32.dll, and that eventually needs ntdll.dll; we can't have that*
 
+## References
+
+* https://h4c.team/en/posts/115
+* https://blog.himanshuanand.com/2026/12/windows-basic-process-trustedapp/
+* https://www.offsitedark.com/research/windows-ntbasic-trustedapp-basic-process
+
 ---
 
 Public Domain
