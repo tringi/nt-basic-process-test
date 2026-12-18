@@ -108,7 +108,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib</AdditionalDependencies>
+      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib;libvcruntime.lib</AdditionalDependencies>
       <EntryPointSymbol>Main</EntryPointSymbol>
       <CETCompat>false</CETCompat>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
@@ -145,7 +145,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib</AdditionalDependencies>
+      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib;libvcruntime.lib</AdditionalDependencies>
       <EntryPointSymbol>Main</EntryPointSymbol>
       <SetChecksum>true</SetChecksum>
       <CETCompat>false</CETCompat>
@@ -181,7 +181,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib</AdditionalDependencies>
+      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib;libvcruntime.lib</AdditionalDependencies>
       <EntryPointSymbol>Main</EntryPointSymbol>
       <CETCompat>false</CETCompat>
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
@@ -218,7 +218,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib</AdditionalDependencies>
+      <AdditionalDependencies>..\bpdll.dll\bpdll.lib;..\ben.dll\ben.lib;chkstk.obj;libcmt.lib;libvcruntime.lib</AdditionalDependencies>
       <EntryPointSymbol>Main</EntryPointSymbol>
       <SetChecksum>true</SetChecksum>
       <CETCompat>false</CETCompat>

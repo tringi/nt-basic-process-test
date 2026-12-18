@@ -9,7 +9,8 @@
 ## Notes
 
 * `basic-process.exe` uses custom entry point to eliminate all dependencies  
-  *// msvc runtime needs kernel32.dll, and that eventually needs ntdll.dll; we can't have that*
+  because msvc runtime needs kernel32.dll, and that eventually needs ntdll.dll; and we can't have that  
+  but we can link to `libvcruntime.lib` to get memset/memcpy and all those
 
 ## References
 

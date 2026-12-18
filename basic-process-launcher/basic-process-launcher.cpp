@@ -1,33 +1,73 @@
 #include <Windows.h>
+#include <cstdint>
 #include <cstdio>
+#include <cwchar>
 
 struct BpModule {
-    HANDLE handle;
+    HANDLE handle; // NT section, not HMODULE
     const wchar_t * basename;
 };
 struct BpAttr {
-    DWORD version;
-    DWORD flags;
-    DWORD n;
-    DWORD alignment;
+    DWORD version; // 0
+    DWORD flags; // no flags known
+    DWORD n; // number of 'modules'
     BpModule * modules;
 };
 
 int main () {
     char attr [128] {};
-    SIZE_T attrlistsize = sizeof attr;
 
     STARTUPINFOEX si {};
     si.StartupInfo.cb = sizeof si;
     si.lpAttributeList = reinterpret_cast <LPPROC_THREAD_ATTRIBUTE_LIST> (attr);
+    si.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
+
+    SECURITY_ATTRIBUTES saInheritable = { sizeof (SECURITY_ATTRIBUTES), NULL, TRUE };
+
+    // pipes passed though stdio
+
+    HANDLE hStdReadPipe = NULL;
+    HANDLE hStdWritePipe = NULL;
+
+    CreatePipe (&si.StartupInfo.hStdInput, &hStdWritePipe, &saInheritable, 0);
+    CreatePipe (&hStdReadPipe, &si.StartupInfo.hStdOutput, &saInheritable, 0);
+
+    // pipes passed via command line
+
+    HANDLE hCmdLineInReadPipe = NULL;
+    HANDLE hCmdLineInWritePipe = NULL;
+    HANDLE hCmdLineOutReadPipe = NULL;
+    HANDLE hCmdLineOutWritePipe = NULL;
+
+    CreatePipe (&hCmdLineInReadPipe, &hCmdLineInWritePipe, &saInheritable, 0);
+    CreatePipe (&hCmdLineOutReadPipe, &hCmdLineOutWritePipe, &saInheritable, 0);
 
     SetLastError (0);
 
-    if (InitializeProcThreadAttributeList (si.lpAttributeList, 1, 0, &attrlistsize)) {
+    SIZE_T attrlistsize = sizeof attr;
+    if (InitializeProcThreadAttributeList (si.lpAttributeList, 2, 0, &attrlistsize)) {
         
+        // handles to inherit
+
+        HANDLE hInherit [4] = {
+            si.StartupInfo.hStdInput,
+            si.StartupInfo.hStdOutput,
+            hCmdLineInReadPipe,
+            hCmdLineOutWritePipe
+        };
+        if (!UpdateProcThreadAttribute (si.lpAttributeList, 0,
+                                        PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                                        hInherit, sizeof hInherit, NULL, NULL)) {
+
+            std::printf ("UpdateProcThreadAttribute (PROC_THREAD_ATTRIBUTE_HANDLE_LIST) failed: %lu\n", GetLastError ());
+        }
+
+        // parameters for basic process
+        //  - empty is good enough for "bpdll.dll"-using process
+        //  - we probably need to map in (NtCreateSection) "ben.dll" to run anything linking to it, TBD
+
         BpAttr bp = {
-            0,0,0,0,
-            NULL
+            0,0,0, NULL
         };
 
         int ProcThreadAttributeBasicProcess = 37;
@@ -35,25 +75,54 @@ int main () {
                                         ProcThreadAttributeValue (ProcThreadAttributeBasicProcess, FALSE, TRUE, FALSE),
                                         &bp, sizeof bp, NULL, NULL)) {
 
-            std::printf ("UpdateProcThreadAttribute failed: %lu\n", GetLastError ());
+            std::printf ("UpdateProcThreadAttribute (ProcThreadAttributeBasicProcess) failed: %lu\n", GetLastError ());
         }
     } else {
         std::printf ("InitializeProcThreadAttributeList failed: %lu\n", GetLastError ());
     }
 
-    wchar_t cmdline [256] = L"basic-process.exe A";
+    // pass numeric values of the handles via command line
+
+    wchar_t cmdline [256];
+    std::swprintf (cmdline, sizeof cmdline / sizeof cmdline [0],
+                   L"basic-process.exe in:%llu out:%llu",
+                   (std::uintptr_t) hCmdLineInReadPipe, (std::uintptr_t) hCmdLineOutWritePipe);
+
+    std::wprintf (L"Starting \"%s\"... ", cmdline);
 
     PROCESS_INFORMATION pi {};
-    if (CreateProcess (L"basic-process.exe", cmdline, NULL, NULL, FALSE,
+    if (CreateProcess (L"basic-process.exe", cmdline, NULL, NULL, TRUE, // 'bInheritHandles' must be FALSE, if PROC_THREAD_ATTRIBUTE_HANDLE_LIST is not used
                        NORMAL_PRIORITY_CLASS | EXTENDED_STARTUPINFO_PRESENT, NULL,
                        NULL, &si.StartupInfo, &pi)) {
 
-        std::printf ("Started!\nWaiting... ");
+        std::printf ("\nStarted!\n");
+        
+        // write to both channels
+
+        DWORD n;
+        WriteFile (hStdWritePipe, "TestStdIn", 9, &n, NULL);
+        WriteFile (hCmdLineInWritePipe, "TestCmdLineIn", 13, &n, NULL);
+
+        // wait for basic process to exit
+
+        std::printf ("Waiting for exit... ");
         WaitForSingleObject (pi.hProcess, INFINITE);
 
         DWORD code = 0;
         GetExitCodeProcess (pi.hProcess, &code);
         std::printf ("\nExit code: %08lx\n", code);
+
+        // drain both channels
+
+        char szStdReply [64];
+        char szCmdLineReply [64];
+
+        if (ReadFile (hStdReadPipe, szStdReply, sizeof szStdReply, &n, NULL)) {
+            std::printf ("STDIO reply [%d]: \"%.*s\"\n", (int) n, (int) n, szStdReply);
+        }
+        if (ReadFile (hCmdLineOutReadPipe, szCmdLineReply, sizeof szCmdLineReply, &n, NULL)) {
+            std::printf ("CMDLINE reply [%d]: \"%.*s\"\n", (int) n, (int) n, szCmdLineReply);
+        }
 
         CloseHandle (pi.hProcess);
         CloseHandle (pi.hThread);
