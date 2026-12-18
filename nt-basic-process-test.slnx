@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="basic-process-launcher/basic-process-launcher.vcxproj" Id="b6ca198e-54ac-4ba2-bb1b-2cccb55e0c10" />
+  <Project Path="basic-process/basic-process.vcxproj" Id="482df138-2257-4521-9aa0-d6a5b2016fcb" />
+</Solution>
