@@ -119,8 +119,7 @@ void Main (PEB * peb) {
         }
     }
 
-    //retval |= commandline.back ();
-    
     sleep (100); // 0.1s
-    RtlExitUserProcess (retval);
+    ExitProcess (retval | 0xF000'0000); // ben.dll
+    //RtlExitUserProcess (retval); // bpdll.dll
 }

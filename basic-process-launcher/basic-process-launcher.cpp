@@ -1,4 +1,5 @@
 #include <Windows.h>
+#include <winternl.h>
 #include <cstdint>
 #include <cstdio>
 #include <cwchar>
@@ -13,6 +14,17 @@ struct BpAttr {
     DWORD n; // number of 'modules'
     BpModule * modules;
 };
+
+extern "C" _Kernel_entry_ NTSYSCALLAPI
+NTSTATUS NTAPI NtCreateSection (
+    _Out_ PHANDLE SectionHandle,
+    _In_ ACCESS_MASK DesiredAccess,
+    _In_opt_ const OBJECT_ATTRIBUTES * ObjectAttributes,
+    _In_opt_ PLARGE_INTEGER MaximumSize,
+    _In_ ULONG SectionPageProtection,
+    _In_ ULONG AllocationAttributes,
+    _In_opt_ HANDLE FileHandle
+);
 
 int main () {
     char attr [128] {};
@@ -42,6 +54,26 @@ int main () {
     CreatePipe (&hCmdLineInReadPipe, &hCmdLineInWritePipe, &saInheritable, 0);
     CreatePipe (&hCmdLineOutReadPipe, &hCmdLineOutWritePipe, &saInheritable, 0);
 
+    // ben.dll
+
+    HANDLE hBenDLLSection = NULL;
+    HANDLE hBenDLL = CreateFile (L"C:\\Windows\\System32\\basicprocess\\ben.dll", GENERIC_READ | GENERIC_EXECUTE, 7, &saInheritable, OPEN_EXISTING, 0, NULL);
+    if (hBenDLL != INVALID_HANDLE_VALUE) {
+        
+        OBJECT_ATTRIBUTES oa {};
+        oa.Length = sizeof (OBJECT_ATTRIBUTES);
+        oa.Attributes = OBJ_INHERIT;
+
+        auto r = NtCreateSection (&hBenDLLSection, SECTION_MAP_EXECUTE | SECTION_MAP_READ, &oa, NULL, PAGE_EXECUTE_READ, SEC_IMAGE, hBenDLL);
+        if (!NT_SUCCESS (r)) {
+            std::printf ("NtCreateSection \"ben.dll\" failed: %08X\n", r);
+        }
+
+        CloseHandle (hBenDLL);
+    } else {
+        std::printf ("CreateFile \"ben.dll\" failed: %lu\n", GetLastError ());
+    }
+
     SetLastError (0);
 
     SIZE_T attrlistsize = sizeof attr;
@@ -49,11 +81,12 @@ int main () {
         
         // handles to inherit
 
-        HANDLE hInherit [4] = {
+        HANDLE hInherit [] = {
             si.StartupInfo.hStdInput,
             si.StartupInfo.hStdOutput,
             hCmdLineInReadPipe,
-            hCmdLineOutWritePipe
+            hCmdLineOutWritePipe,
+            hBenDLLSection
         };
         if (!UpdateProcThreadAttribute (si.lpAttributeList, 0,
                                         PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
@@ -64,10 +97,14 @@ int main () {
 
         // parameters for basic process
         //  - empty is good enough for "bpdll.dll"-using process
-        //  - we probably need to map in (NtCreateSection) "ben.dll" to run anything linking to it, TBD
+        //  - we need to map in (NtCreateSection) "ben.dll" to run anything linking to it
+
+        BpModule bpBenDLL;
+        bpBenDLL.handle = hBenDLLSection;
+        bpBenDLL.basename = L"ben.dll";
 
         BpAttr bp = {
-            0,0,0, NULL
+            0,0,1, &bpBenDLL
         };
 
         int ProcThreadAttributeBasicProcess = 37;
