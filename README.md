@@ -3,8 +3,8 @@
 
 ## The test
 
-* `basic-process-launcher.exe` launches `basic-process.exe` as a basic process, passes command-line
-* `basic-process.exe` waits a second and then returns value including last latter of its command-line
+* `basic-process-launcher.exe` launches `basic-process.exe` as a basic process, passes pipe handles over STD I/O and via command-line, and sends some data in
+* `basic-process.exe` reads data from the pipes, replies, and constructs return value to indicate success/failure
 
 ## Notes
 
