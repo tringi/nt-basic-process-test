@@ -29,6 +29,7 @@ void Main (PEB * peb) {
     HANDLE hStdOut = peb->ProcessParameters->Reserved2 [3];
     HANDLE hRead = extract_handle_arg (commandline, L" in:"sv);
     HANDLE hWrite = extract_handle_arg (commandline, L" out:"sv);
+    HANDLE hSection = extract_handle_arg (commandline, L" mmap:"sv);
 
     if (hStdIn) retval |= 0x0100'0000;
     if (hStdOut) retval |= 0x0200'0000;
@@ -65,6 +66,13 @@ void Main (PEB * peb) {
             }
         } else {
             retval |= GetLastError () & 0xFFFF;
+        }
+    }
+
+    if (hSection) {
+        if (auto view = MapViewOfFile (hSection, FILE_MAP_WRITE, 0, 0, 0)) {
+            std::memcpy (view, (const void *) 0x7FFE0000, 4096); // copy KUSER_SHARED_DATA
+            UnmapViewOfFile (view);
         }
     }
 

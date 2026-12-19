@@ -42,6 +42,13 @@ int main () {
     CreatePipe (&hCmdLineInReadPipe, &hCmdLineInWritePipe, &saInheritable, 0);
     CreatePipe (&hCmdLineOutReadPipe, &hCmdLineOutWritePipe, &saInheritable, 0);
 
+    // shared memory
+
+    auto hSection = CreateFileMapping (INVALID_HANDLE_VALUE, &saInheritable, PAGE_READWRITE | SEC_COMMIT, 0, 4096, NULL);
+    if (!hSection) {
+        std::printf ("CreateFileMapping INVALID_HANDLE_VALUE failed: %lu\n", GetLastError ());
+    }
+
     // ben.dll
 
     HANDLE hBenDLLSection = NULL;
@@ -70,6 +77,7 @@ int main () {
             si.StartupInfo.hStdOutput,
             hCmdLineInReadPipe,
             hCmdLineOutWritePipe,
+            hSection,
         };
         if (!UpdateProcThreadAttribute (si.lpAttributeList, 0,
                                         PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
@@ -105,8 +113,8 @@ int main () {
 
     wchar_t cmdline [256];
     std::swprintf (cmdline, sizeof cmdline / sizeof cmdline [0],
-                   L"basic-process.exe in:%llu out:%llu",
-                   (std::uintptr_t) hCmdLineInReadPipe, (std::uintptr_t) hCmdLineOutWritePipe);
+                   L"basic-process.exe in:%llu out:%llu mmap:%llu",
+                   (std::uintptr_t) hCmdLineInReadPipe, (std::uintptr_t) hCmdLineOutWritePipe, (std::uintptr_t) hSection);
 
     std::wprintf (L"Starting \"%s\"... ", cmdline);
 
@@ -142,6 +150,25 @@ int main () {
         }
         if (ReadFile (hCmdLineOutReadPipe, szCmdLineReply, sizeof szCmdLineReply, &n, NULL)) {
             std::printf ("CMDLINE reply [%d]: \"%.*s\"\n", (int) n, (int) n, szCmdLineReply);
+        }
+
+        // show section content
+
+        if (auto view = (const std::uint8_t *) MapViewOfFile (hSection, FILE_MAP_READ, 0, 0, 0)) {
+            auto p = view;
+
+            for (auto r = 0u; r != 16u; ++r) {
+                for (auto s = 0u; s != 2u; ++s) {
+                    for (auto w = 0u; w != 4; ++w) {
+                        for (auto b = 0u; b != 4; ++b) {
+                            std::printf ("%02X", *p++);
+                        }
+                        std::printf (" ");
+                    }
+                    std::printf (" ");
+                }
+                std::printf ("\n");
+            }
         }
 
         CloseHandle (pi.hProcess);
