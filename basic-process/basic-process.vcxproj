@@ -114,6 +114,7 @@
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
       <AdditionalOptions>/STUB:..\tools\stub.exe /FILEALIGN:4096 %(AdditionalOptions)</AdditionalOptions>
       <GenerateMapFile>true</GenerateMapFile>
+      <MinimumRequiredVersion>10.0</MinimumRequiredVersion>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -153,6 +154,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
       <AdditionalOptions>/STUB:..\tools\stub.exe /EMITPOGOPHASEINFO /EMITVOLATILEMETADATA:NO /EMITTOOLVERSIONINFO:NO  /FILEALIGN:4096 %(AdditionalOptions)</AdditionalOptions>
       <StripPrivateSymbols>basic-process.pdb</StripPrivateSymbols>
       <GenerateMapFile>true</GenerateMapFile>
+      <MinimumRequiredVersion>10.0</MinimumRequiredVersion>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -187,6 +189,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
       <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
       <AdditionalOptions>/STUB:..\tools\stub.exe /FILEALIGN:4096 %(AdditionalOptions)</AdditionalOptions>
       <GenerateMapFile>true</GenerateMapFile>
+      <MinimumRequiredVersion>10.0</MinimumRequiredVersion>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -226,6 +229,7 @@ lib.exe /nologo /MACHINE:$(PlatformTarget) /def:../bpdll.dll/bpdll.def /out:../b
       <AdditionalOptions>/STUB:..\tools\stub.exe /EMITPOGOPHASEINFO /EMITVOLATILEMETADATA:NO /EMITTOOLVERSIONINFO:NO  /FILEALIGN:4096 %(AdditionalOptions)</AdditionalOptions>
       <StripPrivateSymbols>basic-process.pdb</StripPrivateSymbols>
       <GenerateMapFile>true</GenerateMapFile>
+      <MinimumRequiredVersion>10.0</MinimumRequiredVersion>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
