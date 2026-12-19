@@ -25,8 +25,8 @@ void Main (PEB * peb) {
     auto commandline = std::wstring_view (peb->ProcessParameters->CommandLine.Buffer, peb->ProcessParameters->CommandLine.Length / 2);
     long retval = 0xA000'0000;
 
-    HANDLE hStdIn = peb->ProcessParameters->Reserved2 [2];
-    HANDLE hStdOut = peb->ProcessParameters->Reserved2 [3];
+    HANDLE hStdIn = GetStdHandle (STD_INPUT_HANDLE);
+    HANDLE hStdOut = GetStdHandle (STD_OUTPUT_HANDLE);
     HANDLE hRead = extract_handle_arg (commandline, L" in:"sv);
     HANDLE hWrite = extract_handle_arg (commandline, L" out:"sv);
     HANDLE hSection = extract_handle_arg (commandline, L" mmap:"sv);
