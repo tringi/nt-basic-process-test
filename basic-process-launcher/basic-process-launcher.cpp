@@ -123,6 +123,14 @@ int main () {
                        NORMAL_PRIORITY_CLASS | EXTENDED_STARTUPINFO_PRESENT, NULL,
                        NULL, &si.StartupInfo, &pi)) {
 
+        // we can safely close these now
+
+        CloseHandle (hBenDLLSection);
+        CloseHandle (si.StartupInfo.hStdInput);
+        CloseHandle (si.StartupInfo.hStdOutput);
+        CloseHandle (hCmdLineInReadPipe);
+        CloseHandle (hCmdLineOutWritePipe);
+
         std::printf ("\nStarted!\n");
         
         // write to both channels
