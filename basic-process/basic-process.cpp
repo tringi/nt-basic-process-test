@@ -1,35 +1,48 @@
 #include <Windows.h>
 #include <winternl.h>
-#include <string_view>
+#include <cstdint>
 
-using namespace std::literals;
+unsigned int wcs_starts_with (const wchar_t * a, const wchar_t * b) {
+    auto i = 0u;
+    while ((b [i] != L'\0') && (a [i] == b [i]))
+        ++i;
 
-HANDLE extract_handle_arg (const std::wstring_view & cmdline, const std::wstring_view & key) {
-    auto index = cmdline.find (key);
-    if (index != std::wstring_view::npos) {
-        index += key.length ();
+    return (b [i] == L'\0') ? i : 0;
+}
+const wchar_t * wcs_find (const wchar_t * haystack, const wchar_t * needle) {
+    while (*haystack) {
+        if (auto n = wcs_starts_with (haystack, needle))
+            return haystack + n;
 
-        std::intptr_t v = 0;
-        while (index < cmdline.length () && cmdline [index] >= '0' && cmdline [index] <= '9') {
+        ++haystack;
+    }
+    return nullptr;
+}
+
+HANDLE extract_handle_arg (const wchar_t * cmdline, const wchar_t * key) {
+    if (auto argument = wcs_find (cmdline, key)) {
+        auto i = 0u;
+        auto v = 0z;
+
+        while (argument [i] >= '0' && argument [i] <= '9') {
             v *= 10;
-            v += cmdline [index] - '0';
-            ++index;
+            v += argument [i] - '0';
+            ++i;
         }
-
         return (HANDLE) v;
     }
     return NULL;
 }
 
 void Main (PEB * peb) {
-    auto commandline = std::wstring_view (peb->ProcessParameters->CommandLine.Buffer, peb->ProcessParameters->CommandLine.Length / 2);
+    auto commandline = GetCommandLine ();
     long retval = 0xA000'0000;
 
     HANDLE hStdIn = GetStdHandle (STD_INPUT_HANDLE);
     HANDLE hStdOut = GetStdHandle (STD_OUTPUT_HANDLE);
-    HANDLE hRead = extract_handle_arg (commandline, L" in:"sv);
-    HANDLE hWrite = extract_handle_arg (commandline, L" out:"sv);
-    HANDLE hSection = extract_handle_arg (commandline, L" mmap:"sv);
+    HANDLE hRead = extract_handle_arg (commandline, L" in:");
+    HANDLE hWrite = extract_handle_arg (commandline, L" out:");
+    HANDLE hSection = extract_handle_arg (commandline, L" mmap:");
 
     if (hStdIn) retval |= 0x0100'0000;
     if (hStdOut) retval |= 0x0200'0000;
@@ -70,8 +83,10 @@ void Main (PEB * peb) {
     }
 
     if (hSection) {
-        if (auto view = MapViewOfFile (hSection, FILE_MAP_WRITE, 0, 0, 0)) {
-            std::memcpy (view, (const void *) 0x7FFE0000, 4096); // copy KUSER_SHARED_DATA
+        if (auto view = (std::uint8_t *) MapViewOfFile (hSection, FILE_MAP_WRITE, 0, 0, 0)) {
+            for (auto i = 0u; i != 4096; ++i) {
+                view [i] = ((const std::uint8_t *) 0x7FFE0000) [i];
+            }
             UnmapViewOfFile (view);
         }
     }
